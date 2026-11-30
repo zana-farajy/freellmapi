@@ -1,0 +1,52 @@
+
+name: Build FreeLLMAPI for cPanel
+
+on:
+  push:
+    branches: [ master, main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install and Build
+        run: |
+          npm ci
+          npm run build
+
+      - name: Prepare deploy package
+        run: |
+          mkdir -p /tmp/deploy_out
+
+          cp -r server /tmp/deploy_out/
+          cp -r shared /tmp/deploy_out/
+          cp package.json package-lock.json /tmp/deploy_out/
+
+          rm -rf /tmp/deploy_out/server/src
+          rm -rf /tmp/deploy_out/server/node_modules
+          rm -rf /tmp/deploy_out/shared/src
+
+          cp -r server/dist /tmp/deploy_out/server/
+          cp -r client/dist /tmp/deploy_out/server/
+
+          cd /tmp/deploy_out
+          git init -b deploy
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Deploy FreeLLMAPI build"
+
+          git push --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" deploy
