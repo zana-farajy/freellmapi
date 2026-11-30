@@ -1,0 +1,1 @@
+import{c as e}from"./i18n-BiaUC37b.js";import{t}from"./media-models-BMsozmsj.js";var n=e();function r(){return(0,n.jsx)(t,{modality:`video`})}export{r as default};
