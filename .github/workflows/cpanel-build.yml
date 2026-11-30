@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 22
 
-      - name: Build
+      - name: Install and Build
         run: |
           npm ci
           npm run build
@@ -28,9 +28,12 @@ jobs:
       - name: Prepare deploy
         run: |
           mkdir -p /tmp/deploy_out/server
+          mkdir -p /tmp/deploy_out/client
 
           cp -r server/dist /tmp/deploy_out/server/
           cp server/package.json /tmp/deploy_out/server/
+
+          cp -r client/dist /tmp/deploy_out/client/
 
           cd /tmp/deploy_out/server
 
