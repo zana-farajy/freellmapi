@@ -3,7 +3,7 @@ name: Build FreeLLMAPI for cPanel
 
 on:
   push:
-    branches: [ master, main ]
+    branches: [main, master]
   workflow_dispatch:
 
 permissions:
@@ -14,39 +14,35 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: 22
 
-      - name: Install and Build
+      - name: Build
         run: |
           npm ci
           npm run build
 
-      - name: Prepare deploy package
+      - name: Prepare deploy
         run: |
-          mkdir -p /tmp/deploy_out
-
-          cp -r server /tmp/deploy_out/
-          cp -r shared /tmp/deploy_out/
-          cp package.json package-lock.json /tmp/deploy_out/
-
-          rm -rf /tmp/deploy_out/server/src
-          rm -rf /tmp/deploy_out/server/node_modules
-          rm -rf /tmp/deploy_out/shared/src
+          mkdir -p /tmp/deploy_out/server
 
           cp -r server/dist /tmp/deploy_out/server/
-          cp -r client/dist /tmp/deploy_out/server/
+          cp server/package.json /tmp/deploy_out/server/
+
+          cd /tmp/deploy_out/server
+
+          node -e "let p=require('./package.json'); delete p.dependencies['@freellmapi/shared']; require('fs').writeFileSync('package.json',JSON.stringify(p,null,2))"
+
+          npm install --omit=dev
 
           cd /tmp/deploy_out
+
           git init -b deploy
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Deploy FreeLLMAPI build"
-
+          git commit -m "Deploy FreeLLMAPI"
           git push --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" deploy
